@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Local Terminal</title>
+  <link rel="stylesheet" href="vendor/xterm.css">
+  <link rel="stylesheet" href="terminal.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark"></span>
+        <span>Local Terminal</span>
+      </div>
+
+      <div class="actions">
+        <button id="newLocal" class="btn primary">+ 本地终端</button>
+        <button id="newSsh" class="btn">+ SSH</button>
+      </div>
+
+      <div id="sessionList" class="sessions"></div>
+
+      <div class="status">
+        <span id="statusDot" class="dot"></span>
+        <span id="statusText">正在连接…</span>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div id="panes" class="panes"></div>
+      <div id="empty" class="empty">
+        <p>还没有会话</p>
+        <button id="emptyNew" class="btn primary">新建本地终端</button>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="sshDialog">
+    <form method="dialog">
+      <h2>连接开发机</h2>
+      <p class="hint">输入 <code>~/.ssh/config</code> 中的 Host 别名</p>
+      <input id="sshAlias" autocomplete="off" spellcheck="false" placeholder="devbox">
+      <div class="dialog-actions">
+        <button value="cancel" class="btn">取消</button>
+        <button id="sshConfirm" value="ok" class="btn primary">连接</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="vendor/xterm.js"></script>
+  <script src="vendor/addon-fit.js"></script>
+  <script src="vendor/addon-webgl.js"></script>
+  <script src="terminal.js"></script>
+</body>
+</html>

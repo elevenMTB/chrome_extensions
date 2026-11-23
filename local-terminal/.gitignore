@@ -1,0 +1,4 @@
+keys/
+host/bin/
+*.log
+.DS_Store
