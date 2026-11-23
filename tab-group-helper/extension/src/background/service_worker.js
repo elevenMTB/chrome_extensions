@@ -4,8 +4,16 @@ importScripts(
   '../shared/rule-matcher.js',
   './group-manager.js',
   './history-restore-manager.js',
-  './auto-group-engine.js'
+  './auto-group-engine.js',
+  './group-tab-actions.js'
 );
+
+const CONTEXT_MENU_IDS = {
+  ROOT: 'tgh-group-actions',
+  CLOSE_BEFORE: 'tgh-close-group-before',
+  CLOSE_AFTER: 'tgh-close-group-after',
+  CLOSE_OTHERS: 'tgh-close-group-others'
+};
 
 const runtimeSessionReady = TGH.Storage.ensureRuntimeSession().catch((error) => {
   console.warn('Failed to initialize runtime session', error);
@@ -41,7 +49,41 @@ async function getActiveTab() {
   return tabs[0] || null;
 }
 
+function createContextMenus() {
+  chrome.contextMenus.removeAll(() => {
+    if (chrome.runtime.lastError) {
+      console.warn('Failed to reset Tab Group Helper context menus', chrome.runtime.lastError);
+      return;
+    }
+
+    chrome.contextMenus.create({
+      id: CONTEXT_MENU_IDS.ROOT,
+      title: 'Tab Group Helper',
+      contexts: ['tab']
+    });
+    chrome.contextMenus.create({
+      id: CONTEXT_MENU_IDS.CLOSE_BEFORE,
+      parentId: CONTEXT_MENU_IDS.ROOT,
+      title: '关闭组内前方其他标签页',
+      contexts: ['tab']
+    });
+    chrome.contextMenus.create({
+      id: CONTEXT_MENU_IDS.CLOSE_AFTER,
+      parentId: CONTEXT_MENU_IDS.ROOT,
+      title: '关闭组内后方其他标签页',
+      contexts: ['tab']
+    });
+    chrome.contextMenus.create({
+      id: CONTEXT_MENU_IDS.CLOSE_OTHERS,
+      parentId: CONTEXT_MENU_IDS.ROOT,
+      title: '关闭组内其他标签页',
+      contexts: ['tab']
+    });
+  });
+}
+
 chrome.runtime.onInstalled.addListener(async () => {
+  createContextMenus();
   await TGH.Storage.loadState();
   await TGH.Storage.resetRestoreState();
 });
@@ -85,10 +127,34 @@ chrome.tabs.onAttached.addListener(async (tabId) => {
   }
 });
 
-chrome.tabs.onRemoved.addListener(() => {
+chrome.tabs.onRemoved.addListener((tabId) => {
+  if (TGH.GroupTabActions.isBatchClosing(tabId)) {
+    return;
+  }
   TGH.AutoGroupEngine.handleRemovedTab().catch((error) => {
     console.warn('Failed to refresh snapshots after tab removal', error);
   });
+});
+
+chrome.contextMenus.onClicked.addListener((info, tab) => {
+  if (!tab || !Number.isInteger(tab.id)) {
+    return;
+  }
+
+  let operation = null;
+  if (info.menuItemId === CONTEXT_MENU_IDS.CLOSE_BEFORE) {
+    operation = TGH.GroupTabActions.closeBefore(tab.id);
+  } else if (info.menuItemId === CONTEXT_MENU_IDS.CLOSE_AFTER) {
+    operation = TGH.GroupTabActions.closeAfter(tab.id);
+  } else if (info.menuItemId === CONTEXT_MENU_IDS.CLOSE_OTHERS) {
+    operation = TGH.GroupTabActions.closeOthers(tab.id);
+  }
+
+  if (operation) {
+    operation.catch((error) => {
+      console.warn('Failed to close tabs in group', info.menuItemId, tab.id, error);
+    });
+  }
 });
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {

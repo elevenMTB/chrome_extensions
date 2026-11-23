@@ -113,6 +113,27 @@
     }
   }
 
+  async function refreshSnapshotForGroup(groupId) {
+    const group = await chrome.tabGroups.get(groupId);
+    if (!group) {
+      return null;
+    }
+
+    const state = await TGH.Storage.loadState();
+    const logicalName = inferLogicalName(group, state.groupSnapshots);
+    if (!logicalName) {
+      return null;
+    }
+
+    const rule = state.rules.find((candidate) => candidate.groupName === logicalName);
+    return TGH.HistoryRestoreManager.updateSnapshotFromGroup(
+      group,
+      logicalName,
+      rule,
+      state.settings
+    );
+  }
+
   async function getCurrentTabMatch(tab) {
     const state = await TGH.Storage.loadState();
     const { tab: normalizedTab, rule } = TGH.RuleMatcher.matchTab(tab, state.rules, state.settings);
@@ -135,6 +156,7 @@
     handleTab,
     organize,
     refreshAllSnapshots,
+    refreshSnapshotForGroup,
     getCurrentTabMatch,
     handleRemovedTab
   };

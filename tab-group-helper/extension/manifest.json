@@ -1,11 +1,12 @@
 {
   "manifest_version": 3,
   "name": "Tab Group Helper",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Automatically group Chrome tabs by custom rules.",
   "permissions": [
     "tabs",
     "tabGroups",
+    "contextMenus",
     "storage",
     "sessions"
   ],
