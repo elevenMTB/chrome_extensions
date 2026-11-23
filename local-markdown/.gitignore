@@ -1,0 +1,6 @@
+bin/
+node_modules/
+extension/app/
+host/agents/*.gz
+scripts/.lmd-key.pem
+.DS_Store

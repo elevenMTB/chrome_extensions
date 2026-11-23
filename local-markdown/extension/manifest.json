@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "Local Markdown",
+  "version": "0.1.0",
+  "description": "浏览器里的轻量 Markdown 阅读器：按块编辑，直连本地目录与 SSH 开发机。",
+  "permissions": ["nativeMessaging"],
+  "host_permissions": ["http://127.0.0.1/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "打开 Local Markdown",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArr2WLuKTj8lEY3AqCwMY++BZlb92RbXpw+xG34cMeAjZriQ9/UwkB9Rooto2u+C0PtJ4R/oYqxn4sk6PAJAIt0OZwFeoRYj2jPbBJzJIy/zqhm/VkjpC95x/4rRh3DMipOw9yZeg3ksIrc/0QEjY238AuzhEzBx1umkRHQXWnpk28OrBFpZzu/+7pIMtoZfaGzZGXquQ2czmFkgVwwiCm3e2Jm8yUDHbL8jLMxN2yU+GWAR8CPsamv+acEWrzfM6sm9zlOGpwA35bzFKQlr3IFLxvB7sU6rnkT3uu7xvKvBZ55bC7eNlvooXq9TQPYuhzFIOVnxIEjRWWVlG+rBipQIDAQAB"
+}
