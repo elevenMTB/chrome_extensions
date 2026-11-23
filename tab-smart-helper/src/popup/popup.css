@@ -1,0 +1,146 @@
+body {
+  width: 360px;
+  margin: 0;
+  color: #182033;
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.popup {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.switches {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid #d9dfeb;
+  border-radius: 10px;
+  background: #f8faff;
+}
+
+.switch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.info {
+  padding: 12px;
+  border: 1px solid #d9dfeb;
+  border-radius: 10px;
+  background: #f8faff;
+}
+
+.label {
+  color: #677089;
+  font-size: 12px;
+}
+
+.value {
+  margin-top: 4px;
+}
+
+.header-match-note {
+  margin-top: 4px;
+  color: #677089;
+  font-size: 12px;
+}
+
+.header-matches {
+  display: grid;
+  gap: 10px;
+  max-height: 220px;
+  overflow-y: auto;
+  margin-top: 8px;
+}
+
+.header-match-item {
+  display: grid;
+  gap: 5px;
+  padding-top: 8px;
+  border-top: 1px solid #e5e9f2;
+}
+
+.header-match-title {
+  font-weight: 600;
+}
+
+.header-match-meta {
+  color: #677089;
+  font-size: 12px;
+  word-break: break-all;
+}
+
+.header-match-headers {
+  color: #3b4761;
+  font-size: 12px;
+  white-space: pre-line;
+  word-break: break-all;
+}
+
+.variable-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.variable-row label {
+  flex: 0 0 72px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #677089;
+  font-size: 12px;
+}
+
+.variable-row input {
+  flex: 1;
+  min-height: 28px;
+  padding: 3px 6px;
+  font-size: 12px;
+}
+
+#saveHeaderVariables {
+  margin-top: 8px;
+  border-color: #2f6fed;
+  color: #2f6fed;
+}
+
+.actions {
+  display: grid;
+  gap: 8px;
+}
+
+button {
+  min-height: 34px;
+  border: 1px solid #d9dfeb;
+  border-radius: 8px;
+  background: #fff;
+  color: #182033;
+  cursor: pointer;
+  font: inherit;
+}
+
+.actions button:first-child {
+  border-color: #2f6fed;
+  background: #2f6fed;
+  color: #fff;
+}
+
+.status {
+  min-height: 20px;
+  margin: 0;
+  color: #677089;
+  font-size: 12px;
+}
+
+.hidden {
+  display: none;
+}

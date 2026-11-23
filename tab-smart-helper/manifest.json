@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "Tab Smart Helper",
+  "version": "1.0.0",
+  "description": "统一管理标签页去重与自动分组：自动处理重复标签、按规则分组、撤销最近一次去重操作。",
+  "permissions": [
+    "tabs",
+    "tabGroups",
+    "contextMenus",
+    "storage",
+    "clipboardWrite",
+    "declarativeNetRequest"
+  ],
+  "optional_host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "src/background/service_worker.js",
+    "type": "module"
+  },
+  "options_page": "src/options/options.html",
+  "action": {
+    "default_popup": "src/popup/popup.html",
+    "default_title": "Tab Smart Helper"
+  }
+}

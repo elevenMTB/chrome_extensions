@@ -1,0 +1,8 @@
+{
+  "name": "tab-smart-helper",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node tests/group-tab-actions.test.js && node tests/header-injector.test.js"
+  }
+}
