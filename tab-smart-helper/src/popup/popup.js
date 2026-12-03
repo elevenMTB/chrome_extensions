@@ -12,6 +12,7 @@ const CONDITION_OPERATOR_LABELS = {
 
 let headerMatches = [];
 let headerAuthorized = true;
+let headerEnabled = true;
 
 function setStatus(message, isError) {
   $("status").textContent = message || "";
@@ -38,12 +39,22 @@ function formatConditions(conditions) {
     .join(" 或 ");
 }
 
-function renderHeaderMatches(matches, authorized, dynamicRuleCount) {
+function renderHeaderMatches(matches, authorized, dynamicRuleCount, enabled) {
   headerMatches = Array.isArray(matches) ? matches : [];
   headerAuthorized = authorized !== false;
+  headerEnabled = enabled !== false;
   const list = $("headerMatchList");
   const note = $("headerMatchNote");
   list.innerHTML = "";
+
+  if (!headerEnabled) {
+    $("headerMatchInfo").textContent = "Header 注入已关闭";
+    $("headerMatchInfo").style.color = "";
+    note.textContent = "打开开关后按规则注入。";
+    note.style.color = "#677089";
+    $("saveHeaderVariables").classList.add("hidden");
+    return;
+  }
 
   if (!headerMatches.length) {
     $("headerMatchInfo").textContent = "当前标签未命中 Header 规则";
@@ -114,13 +125,15 @@ function renderHeaderMatches(matches, authorized, dynamicRuleCount) {
 
 async function loadHeaderMatch() {
   const data = await sendMessage(MESSAGE_TYPES.GET_HEADER_TAB_MATCH);
-  renderHeaderMatches(data.matches, data.authorized, data.dynamicRuleCount);
+  renderHeaderMatches(data.matches, data.authorized, data.dynamicRuleCount, data.enabled);
 }
 
 async function load() {
   const state = await sendMessage(MESSAGE_TYPES.GET_CONFIG_STATE);
   $("duplicateEnabled").checked = state.duplicate.settings.enabled;
   $("autoGroupEnabled").checked = state.group.settings.autoGroupEnabled;
+  headerEnabled = state.header.settings.enabled !== false;
+  $("headerEnabled").checked = headerEnabled;
 
   const match = await sendMessage(MESSAGE_TYPES.GET_CURRENT_TAB_MATCH);
   if (match.rule) {
@@ -149,7 +162,12 @@ async function saveHeaderVariables() {
   const result = await sendMessage(MESSAGE_TYPES.UPDATE_HEADER_VARIABLES, {
     updates: [...updates.entries()].map(([ruleId, variables]) => ({ ruleId, variables })),
   });
-  renderHeaderMatches(result.matches, result.authorized, result.dynamicRuleCount);
+  renderHeaderMatches(
+    result.matches,
+    result.authorized,
+    result.dynamicRuleCount,
+    result.enabled
+  );
 
   if (
     result.headerSync &&
@@ -176,6 +194,18 @@ async function setAutoGroupEnabled() {
   setStatus(enabled ? "自动分组已开启。" : "自动分组已关闭。");
 }
 
+async function setHeaderEnabled() {
+  const enabled = $("headerEnabled").checked;
+  headerEnabled = enabled;
+  const result = await sendMessage(MESSAGE_TYPES.SET_HEADER_ENABLED, { enabled });
+  if (result.headerSync && result.headerSync.ok === false) {
+    setStatus(`Header 注入状态已保存，但规则同步失败：${result.headerSync.error}`, true);
+  } else {
+    setStatus(enabled ? "Header 注入已开启。" : "Header 注入已关闭。");
+  }
+  await loadHeaderMatch();
+}
+
 async function organize(scope) {
   setStatus("整理中...");
   const result = await sendMessage(MESSAGE_TYPES.ORGANIZE_TABS, { scope });
@@ -191,6 +221,9 @@ function bindEvents() {
   });
   $("autoGroupEnabled").addEventListener("change", () => {
     setAutoGroupEnabled().catch((error) => setStatus(error.message, true));
+  });
+  $("headerEnabled").addEventListener("change", () => {
+    setHeaderEnabled().catch((error) => setStatus(error.message, true));
   });
   $("organizeCurrent").addEventListener("click", () => {
     organize("current-window").catch((error) => setStatus(error.message, true));

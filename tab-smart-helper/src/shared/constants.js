@@ -12,6 +12,7 @@ export const STORAGE_KEYS = Object.freeze({
   HEADER_TEMPLATES: "headerTemplates",
   HEADER_RULES: "headerRules",
   HEADER_DNR_RULE_IDS: "headerDnrRuleIds",
+  QUICK_LINKS: "quickLinks",
 });
 
 export const GROUP_COLORS = Object.freeze([
@@ -33,6 +34,7 @@ export const DEFAULT_GROUP_SETTINGS = Object.freeze({
   runOnStartup: true,
   includePinnedTabs: false,
   manualOrganizeDefaultScope: "current-window",
+  newTabEnabled: true,
 });
 
 export const DUPLICATE_STRATEGIES = Object.freeze({
@@ -97,6 +99,7 @@ export const MESSAGE_TYPES = Object.freeze({
   SYNC_HEADER_RULES: "SYNC_HEADER_RULES",
   GET_HEADER_TAB_MATCH: "GET_HEADER_TAB_MATCH",
   UPDATE_HEADER_VARIABLES: "UPDATE_HEADER_VARIABLES",
+  SET_HEADER_ENABLED: "SET_HEADER_ENABLED",
 });
 
 export const SPECIAL_URL_PREFIXES = Object.freeze([

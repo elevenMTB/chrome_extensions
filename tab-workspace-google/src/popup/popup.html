@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tab Workspace</title>
+    <link rel="stylesheet" href="./popup.css">
+  </head>
+  <body>
+    <main class="popup">
+      <h1>Tab Workspace</h1>
+
+      <div class="switches">
+        <label class="switch">
+          <input id="duplicateEnabled" type="checkbox">
+          <span>启用标签去重</span>
+        </label>
+        <label class="switch">
+          <input id="autoGroupEnabled" type="checkbox">
+          <span>启用自动分组</span>
+        </label>
+      </div>
+
+      <section class="info">
+        <div class="label">分组命中</div>
+        <div id="matchInfo" class="value">加载中...</div>
+      </section>
+
+      <section class="actions">
+        <button id="organizeCurrent">整理当前窗口</button>
+        <button id="organizeAll">整理全部窗口</button>
+        <button id="openOptions">打开配置</button>
+      </section>
+
+      <p id="status" class="status"></p>
+    </main>
+    <script type="module" src="./popup.js"></script>
+  </body>
+</html>

@@ -43,6 +43,18 @@ h1 {
   font-size: 12px;
 }
 
+.header-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.header-switch {
+  color: #3b4761;
+  font-size: 12px;
+}
+
 .value {
   margin-top: 4px;
 }

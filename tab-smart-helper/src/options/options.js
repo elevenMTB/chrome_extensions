@@ -153,6 +153,7 @@ function renderGeneral() {
   $("autoGroupEnabled").checked = settings.autoGroupEnabled;
   $("runOnStartup").checked = settings.runOnStartup;
   $("includePinnedTabs").checked = settings.includePinnedTabs;
+  $("newTabEnabled").checked = settings.newTabEnabled !== false;
   $("sameNameGroupPolicy").value = settings.sameNameGroupPolicy;
   $("historyTabPolicy").value = settings.historyTabPolicy;
   $("manualOrganizeDefaultScope").value = settings.manualOrganizeDefaultScope;
@@ -294,6 +295,7 @@ function readGroupSettings() {
     autoGroupEnabled: $("autoGroupEnabled").checked,
     runOnStartup: $("runOnStartup").checked,
     includePinnedTabs: $("includePinnedTabs").checked,
+    newTabEnabled: $("newTabEnabled").checked,
     sameNameGroupPolicy: $("sameNameGroupPolicy").value,
     historyTabPolicy: $("historyTabPolicy").value,
     manualOrganizeDefaultScope: $("manualOrganizeDefaultScope").value,
@@ -1177,6 +1179,9 @@ async function importContent(content) {
     parts.push(
       `Header 模板 ${result.summary.headerTemplateCount} 个、规则 ${result.summary.headerRuleCount} 条`
     );
+  }
+  if (result.summary.quickLinksImported) {
+    parts.push(`${result.summary.quickLinkCount} 个常用入口`);
   }
   setStatus(`已导入：${parts.join("、") || "配置"}。`);
 

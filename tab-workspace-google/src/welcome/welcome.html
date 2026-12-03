@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tab Workspace</title>
+    <link rel="stylesheet" href="./welcome.css">
+  </head>
+  <body>
+    <main class="page">
+      <header class="header">
+        <div class="brand">
+          <img src="../../icons/icon48.png" alt="">
+          <div>
+            <h1>欢迎使用 Tab Workspace</h1>
+            <p>先选择要启用的功能，之后可随时在配置页修改。</p>
+          </div>
+        </div>
+        <label class="language">
+          <span>界面语言</span>
+          <select id="uiLanguage">
+            <option value="zh">中文</option>
+            <option value="en">English</option>
+          </select>
+        </label>
+      </header>
+
+      <section class="card">
+        <h2>选择功能</h2>
+        <label class="option">
+          <input id="autoGroup" type="checkbox">
+          <span class="option-text">
+            <strong>自动分组</strong>
+            <span>新标签页命中规则时，自动加入对应分组。</span>
+          </span>
+        </label>
+        <label class="option">
+          <input id="dedupe" type="checkbox">
+          <span class="option-text">
+            <strong>标签去重</strong>
+            <span>发现重复 URL 时，按配置的策略处理；默认只作用于当前窗口。</span>
+          </span>
+        </label>
+        <p class="note">
+          默认全部关闭，安装后不会主动关闭或移动任何标签页。所有规则和记录只保存在本机。
+        </p>
+      </section>
+
+      <p class="privacy">本扩展没有远程服务器，不上传浏览数据。</p>
+
+      <div class="actions">
+        <button id="save" class="primary" type="button">启用所选功能</button>
+        <button id="skip" type="button">暂不启用，先看看</button>
+      </div>
+
+      <p id="status" class="status"></p>
+    </main>
+    <script type="module" src="./welcome.js"></script>
+  </body>
+</html>

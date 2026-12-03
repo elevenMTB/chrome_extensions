@@ -1,4 +1,4 @@
-import { MESSAGE_TYPES } from "../shared/constants.js";
+import { MESSAGE_TYPES, STORAGE_KEYS } from "../shared/constants.js";
 import * as Storage from "../shared/storage.js";
 import * as DuplicateSettings from "../shared/duplicate-settings.js";
 import * as DuplicateHistory from "../shared/duplicate-history.js";
@@ -184,6 +184,65 @@ chrome.runtime.onStartup.addListener(async () => {
   log("Browser startup detected");
 });
 
+const NEW_TAB_URLS = new Set([
+  "chrome://newtab/",
+  "chrome://newtab",
+  "chrome://new-tab-page/",
+  "chrome://new-tab-page",
+]);
+const NEW_TAB_PAGE_URL = chrome.runtime.getURL("src/newtab/newtab.html");
+let newTabEnabledPromise = null;
+
+function isNewTabPageUrl(url) {
+  return (
+    NEW_TAB_URLS.has(url) ||
+    String(url || "").startsWith("chrome://new-tab-page")
+  );
+}
+
+function loadNewTabEnabled() {
+  if (!newTabEnabledPromise) {
+    newTabEnabledPromise = Storage.loadGroupState()
+      .then((state) => state.settings.newTabEnabled !== false)
+      .catch(() => true);
+  }
+  return newTabEnabledPromise;
+}
+
+async function redirectNewTabIfNeeded(tab) {
+  try {
+    if (!tab || !tab.id) {
+      return;
+    }
+    const url = tab.pendingUrl || tab.url || "";
+    if (!isNewTabPageUrl(url)) {
+      return;
+    }
+    if (!(await loadNewTabEnabled())) {
+      return;
+    }
+    await chrome.tabs.update(tab.id, { url: NEW_TAB_PAGE_URL });
+  } catch {
+    // 部分受保护的新标签页可能不允许重定向，保留默认页面。
+  }
+}
+
+chrome.tabs.onCreated.addListener((tab) => {
+  void redirectNewTabIfNeeded(tab);
+});
+
+chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+  if (changeInfo.url) {
+    void redirectNewTabIfNeeded(tab);
+  }
+});
+
+chrome.storage.onChanged.addListener((changes, areaName) => {
+  if (areaName === "local" && changes[STORAGE_KEYS.GROUP_SETTINGS]) {
+    newTabEnabledPromise = null;
+  }
+});
+
 chrome.tabs.onCreated.addListener((tab) => {
   setTimeout(() => {
     void safeHandleTab(tab, "created");
@@ -322,13 +381,28 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     if (type === MESSAGE_TYPES.GET_HEADER_TAB_MATCH) {
       const tab = payload.tab || (await getActiveTab());
       if (!tab) {
-        return ok({ matches: [], authorized: true, dynamicRuleCount: 0 });
+        return ok({ matches: [], authorized: true, dynamicRuleCount: 0, enabled: true });
       }
       const headerState = await HeaderStore.loadHeaderState();
       return ok({
         matches: buildHeaderMatches(tab, headerState),
         authorized: await isHeaderAuthorized(headerState),
         dynamicRuleCount: await getHeaderDynamicRuleCount(),
+        enabled: headerState.settings.enabled,
+      });
+    }
+
+    if (type === MESSAGE_TYPES.SET_HEADER_ENABLED) {
+      const current = await HeaderStore.loadHeaderState();
+      const saved = await HeaderStore.saveHeaderOptions({
+        settings: { ...current.settings, enabled: payload.enabled === true },
+        templates: current.templates,
+        rules: current.rules,
+      });
+      const headerSync = await syncHeaderRules();
+      return ok({
+        enabled: saved.settings.enabled,
+        headerSync,
       });
     }
 
@@ -342,6 +416,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         matches: tab ? buildHeaderMatches(tab, headerState) : [],
         authorized: await isHeaderAuthorized(headerState),
         dynamicRuleCount: await getHeaderDynamicRuleCount(),
+        enabled: headerState.settings.enabled,
       });
     }
 

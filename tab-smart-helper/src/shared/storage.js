@@ -98,6 +98,7 @@ export function normalizeGroupSettings(settings) {
   next.autoGroupEnabled = next.autoGroupEnabled !== false;
   next.runOnStartup = next.runOnStartup !== false;
   next.includePinnedTabs = next.includePinnedTabs === true;
+  next.newTabEnabled = next.newTabEnabled !== false;
   return next;
 }
 
@@ -113,6 +114,7 @@ export function sanitizeImportedGroupSettings(settings) {
     "runOnStartup",
     "includePinnedTabs",
     "manualOrganizeDefaultScope",
+    "newTabEnabled",
   ];
 
   return allowed.reduce((result, key) => {

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>新标签页</title>
+  <link rel="stylesheet" href="./newtab.css">
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </div>
+        <div>
+          <h1>Tab Smart Helper</h1>
+          <p>常用入口与高频访问</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="ghost" id="refresh-stats">刷新统计</button>
+        <button type="button" class="ghost" id="open-options">配置</button>
+      </div>
+    </header>
+
+    <section class="section">
+      <div class="section-head">
+        <div>
+          <h2>常用入口</h2>
+          <p>把每天要打开的页面放在这里。</p>
+        </div>
+        <button type="button" class="primary" id="add-link">+ 添加入口</button>
+      </div>
+      <div id="quick-links" class="quick-grid"></div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <div>
+          <h2>过去 14 天高频访问</h2>
+          <p id="stats-meta">按分组统计，每组最多展示 10 个页面；点 + 可加入常用入口。</p>
+        </div>
+      </div>
+      <div id="stats" class="stats"></div>
+    </section>
+
+    <footer class="foot">
+      数据只来自本机浏览记录 ·
+      <button type="button" class="link-button" id="footer-options">打开配置</button>
+    </footer>
+  </div>
+
+  <dialog id="link-dialog" class="dialog">
+    <form id="link-form" novalidate>
+      <div class="dialog-head">
+        <h3 id="dialog-title">添加入口</h3>
+        <button type="button" class="icon-button" id="dialog-close" aria-label="关闭">×</button>
+      </div>
+      <label class="field">
+        <span>名称</span>
+        <input id="link-name" type="text" maxlength="60" placeholder="可留空，默认使用域名">
+      </label>
+      <label class="field">
+        <span>网址</span>
+        <input id="link-url" type="text" inputmode="url" placeholder="https://example.com" required>
+      </label>
+      <p class="form-error" id="link-error" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="ghost" id="dialog-cancel">取消</button>
+        <button type="submit" class="primary" id="dialog-save">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./newtab.js"></script>
+</body>
+</html>

@@ -16,6 +16,11 @@ import {
   normalizeHeaderTemplates,
   saveHeaderOptions,
 } from "./header-store.js";
+import {
+  loadQuickLinks,
+  normalizeQuickLinks,
+  saveQuickLinks,
+} from "./quick-links.js";
 
 const EXPORT_SCOPES = new Set(["all", "duplicate", "group", "header"]);
 
@@ -42,6 +47,7 @@ export function parseConfigPayload(payload) {
     headerSettings: null,
     headerTemplates: null,
     headerRules: null,
+    quickLinks: null,
   };
 
   if (Array.isArray(source.rules)) {
@@ -72,8 +78,16 @@ export function parseConfigPayload(payload) {
     }
   }
 
+  if (Array.isArray(source.quickLinks)) {
+    parsed.quickLinks = normalizeQuickLinks(source.quickLinks);
+  }
+
   const looksLikeLegacyRuleMap =
-    !source.group && !source.duplicate && !source.header && !Array.isArray(source.rules);
+    !source.group &&
+    !source.duplicate &&
+    !source.header &&
+    !Array.isArray(source.rules) &&
+    !Array.isArray(source.quickLinks);
   if (!parsed.rules && looksLikeLegacyRuleMap) {
     const legacyRules = normalizeRules(source);
     if (legacyRules.length) {
@@ -91,7 +105,8 @@ export function parseConfigPayload(payload) {
     !parsed.duplicateSettings &&
     !parsed.headerSettings &&
     !parsed.headerTemplates &&
-    !parsed.headerRules
+    !parsed.headerRules &&
+    !parsed.quickLinks
   ) {
     throw new Error("导入内容中没有可识别的配置。");
   }
@@ -109,6 +124,8 @@ export async function importConfig(payload) {
     headerImported: false,
     headerTemplateCount: 0,
     headerRuleCount: 0,
+    quickLinksImported: false,
+    quickLinkCount: 0,
   };
 
   const groupState = await loadGroupState();
@@ -149,15 +166,22 @@ export async function importConfig(payload) {
     summary.headerRuleCount = saved.rules.length;
   }
 
+  if (parsed.quickLinks) {
+    const saved = await saveQuickLinks(parsed.quickLinks);
+    summary.quickLinksImported = true;
+    summary.quickLinkCount = saved.length;
+  }
+
   return summary;
 }
 
 export async function exportConfig(scope = "all") {
   const normalizedScope = EXPORT_SCOPES.has(scope) ? scope : "all";
-  const [groupState, duplicateSettings, headerState] = await Promise.all([
+  const [groupState, duplicateSettings, headerState, quickLinks] = await Promise.all([
     loadGroupState(),
     loadDuplicateSettings(),
     loadHeaderState(),
+    loadQuickLinks(),
   ]);
 
   const payload = {
@@ -184,6 +208,9 @@ export async function exportConfig(scope = "all") {
       templates: headerState.templates,
       rules: headerState.rules,
     };
+  }
+  if (normalizedScope === "all") {
+    payload.quickLinks = quickLinks;
   }
 
   return payload;
