@@ -1,5 +1,32 @@
 # 审核测试说明 / Test instructions
 
+## 商店后台「测试说明」500 字符版本
+
+后台字段有 500 字符限制，优先粘贴下面任一版本；完整版留在本文档下方备查。
+
+### 中文（388 字符）
+
+```text
+无需账号，全部本地运行，默认关闭。
+1. 安装后引导页三个选项默认未勾选，点「暂不启用」确认不会自动移动/关闭标签。
+2. 分组：配置页→分组规则，新增规则 Demo，条件选「域名/包含/example.com」，保存；打开两个 example.com 标签，应进入 Demo 分组。
+3. Header：配置页→请求 Header，勾选启用；新增模板，Header 名 X-Review-Test、值 hello；新增规则，条件「域名/包含/httpbin.org」；保存后点「授权站点访问」并允许；打开 https://httpbin.org/headers，应看到 X-Review-Test: hello。
+4. 新标签页：常规→新标签页，勾选启用并保存；Ctrl+T 打开应显示常用入口和高频访问；关闭后恢复默认新标签页。
+5. 导入导出与中英文切换可在配置页验证。
+```
+
+### English (495 characters)
+
+```text
+No account; all local, default off.
+1. Install; welcome options unchecked; skip confirms no tab moves.
+2. Rules: Settings > Rules > New: Demo, Hostname/Contains/example.com, Save. Open two example.com tabs; both join Demo.
+3. Header: Settings > Header, enable; template X-Review-Test: hello; rule Hostname/Contains/httpbin.org; Save, Authorize access > Allow. Open httpbin.org/headers; check X-Review-Test.
+4. New tab: General > New tab, enable, Save; Ctrl+T shows shortcuts. Disable to restore.
+```
+
+## 完整版
+
 无需账号、服务器或额外安装。所有功能在本地运行，且默认全部关闭。
 
 ## 中文
