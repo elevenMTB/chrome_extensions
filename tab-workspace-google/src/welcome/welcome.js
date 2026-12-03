@@ -12,8 +12,9 @@ function setStatus(message, isError) {
 async function saveSelection() {
   const autoGroupEnabled = $("autoGroup").checked;
   const duplicateEnabled = $("dedupe").checked;
+  const newTabEnabled = $("newTab").checked;
 
-  await Storage.updateGroupSettings({ autoGroupEnabled });
+  await Storage.updateGroupSettings({ autoGroupEnabled, newTabEnabled });
   const currentDuplicate = await DuplicateSettings.loadDuplicateSettings();
   await DuplicateSettings.saveDuplicateSettings({
     ...currentDuplicate,
@@ -32,6 +33,7 @@ async function init() {
 
   const groupState = await Storage.loadGroupState();
   $("autoGroup").checked = groupState.settings.autoGroupEnabled;
+  $("newTab").checked = groupState.settings.newTabEnabled === true;
   const duplicateSettings = await DuplicateSettings.loadDuplicateSettings();
   $("dedupe").checked = duplicateSettings.enabled;
 

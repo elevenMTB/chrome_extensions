@@ -3,10 +3,14 @@ import { initI18n, t, tf } from "../shared/i18n.js";
 import * as Storage from "../shared/storage.js";
 import * as DuplicateSettings from "../shared/duplicate-settings.js";
 import * as DuplicateHistory from "../shared/duplicate-history.js";
+import * as HeaderStore from "../shared/header-store.js";
+import { matchHeaderRules } from "../shared/header-matcher.js";
+import { collectHeaderOrigins } from "../shared/header-origins.js";
 import * as ConfigTransfer from "../shared/config-transfer.js";
 import * as AutoGroupEngine from "./auto-group-engine.js";
 import * as GroupTabActions from "./group-tab-actions.js";
 import { handleDuplicateTabUpdate } from "./duplicate-handler.js";
+import { syncHeaderRules } from "./header-injector.js";
 
 const CONTEXT_MENU_IDS = {
   ROOT: "tsh-group-actions",
@@ -17,6 +21,12 @@ const CONTEXT_MENU_IDS = {
 
 const runtimeSessionReady = Storage.ensureRuntimeSession().catch((error) => {
   console.warn("Failed to initialize runtime session", error);
+});
+
+void syncHeaderRules().then((result) => {
+  if (!result.ok) {
+    console.warn("Failed to sync header rules on startup", result.error);
+  }
 });
 
 const i18nReady = initI18n().catch((error) => {
@@ -63,14 +73,16 @@ async function safeHandleTab(tab, source) {
 
 async function buildConfigState() {
   const history = await DuplicateHistory.loadDuplicateHistory();
-  const [groupState, duplicateSettings] = await Promise.all([
+  const [groupState, duplicateSettings, headerState] = await Promise.all([
     Storage.loadGroupState(),
     DuplicateSettings.loadDuplicateSettings(),
+    HeaderStore.loadHeaderState(),
   ]);
 
   return {
     group: { rules: groupState.rules, settings: groupState.settings },
     duplicate: { settings: duplicateSettings, actionHistory: history },
+    header: headerState,
   };
 }
 
@@ -95,6 +107,76 @@ async function handleTabUpdated(tabId, changeInfo, tab) {
 async function getActiveTab() {
   const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
   return tabs[0] || null;
+}
+
+function buildHeaderMatches(tab, headerState) {
+  return matchHeaderRules(tab, headerState).map(({ rule, template, headers }) => ({
+    ruleId: rule.id,
+    templateName: template.name,
+    conditions: rule.conditions,
+    variables: rule.variables,
+    headers,
+  }));
+}
+
+async function isHeaderAuthorized(headerState) {
+  const origins = collectHeaderOrigins(headerState);
+  if (!origins.length || !chrome.permissions || !chrome.permissions.contains) {
+    return true;
+  }
+  return chrome.permissions.contains({ origins });
+}
+
+async function getHeaderDynamicRuleCount() {
+  try {
+    const rules = await chrome.declarativeNetRequest.getDynamicRules();
+    return rules.length;
+  } catch {
+    return 0;
+  }
+}
+
+const NEW_TAB_URLS = new Set([
+  "chrome://newtab/",
+  "chrome://newtab",
+  "chrome://new-tab-page/",
+  "chrome://new-tab-page",
+]);
+const NEW_TAB_PAGE_URL = chrome.runtime.getURL("src/newtab/newtab.html");
+let newTabEnabledPromise = null;
+
+function isNewTabPageUrl(url) {
+  return (
+    NEW_TAB_URLS.has(url) ||
+    String(url || "").startsWith("chrome://new-tab-page")
+  );
+}
+
+function loadNewTabEnabled() {
+  if (!newTabEnabledPromise) {
+    newTabEnabledPromise = Storage.loadGroupState()
+      .then((state) => state.settings.newTabEnabled === true)
+      .catch(() => false);
+  }
+  return newTabEnabledPromise;
+}
+
+async function redirectNewTabIfNeeded(tab) {
+  try {
+    if (!tab || !tab.id) {
+      return;
+    }
+    const url = tab.pendingUrl || tab.url || "";
+    if (!isNewTabPageUrl(url)) {
+      return;
+    }
+    if (!(await loadNewTabEnabled())) {
+      return;
+    }
+    await chrome.tabs.update(tab.id, { url: NEW_TAB_PAGE_URL });
+  } catch {
+    // 部分受保护的新标签页可能不允许重定向，保留默认页面。
+  }
 }
 
 async function syncContextMenus() {
@@ -146,6 +228,7 @@ chrome.runtime.onInstalled.addListener(async (details) => {
   await syncContextMenus();
   await Storage.loadGroupState();
   await Storage.resetRestoreState();
+  await syncHeaderRules();
   if (details.reason === "install") {
     try {
       await chrome.tabs.create({
@@ -161,6 +244,7 @@ chrome.runtime.onInstalled.addListener(async (details) => {
 chrome.runtime.onStartup.addListener(async () => {
   await syncContextMenus();
   await Storage.resetRestoreState();
+  await syncHeaderRules();
   const state = await Storage.loadGroupState();
   if (state.settings.runOnStartup) {
     await AutoGroupEngine.organize("all-windows");
@@ -169,6 +253,9 @@ chrome.runtime.onStartup.addListener(async () => {
 });
 
 chrome.storage.onChanged.addListener((changes, areaName) => {
+  if (areaName === "local" && changes[STORAGE_KEYS.GROUP_SETTINGS]) {
+    newTabEnabledPromise = null;
+  }
   if (areaName !== "local" || !changes[STORAGE_KEYS.UI_LANGUAGE]) {
     return;
   }
@@ -178,12 +265,16 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
 });
 
 chrome.tabs.onCreated.addListener((tab) => {
+  void redirectNewTabIfNeeded(tab);
   setTimeout(() => {
     void safeHandleTab(tab, "created");
   }, 500);
 });
 
 chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+  if (changeInfo.url) {
+    void redirectNewTabIfNeeded(tab);
+  }
   void handleTabUpdated(tabId, changeInfo, tab).catch((error) => {
     console.warn("Failed to handle tab update", tabId, error);
   });
@@ -253,8 +344,23 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       if (payload.duplicateSettings) {
         await DuplicateSettings.saveDuplicateSettings(payload.duplicateSettings);
       }
+
+      let headerSync = null;
+      if (
+        payload.headerSettings ||
+        Array.isArray(payload.headerTemplates) ||
+        Array.isArray(payload.headerRules)
+      ) {
+        await HeaderStore.saveHeaderOptions({
+          settings: payload.headerSettings,
+          templates: payload.headerTemplates,
+          rules: payload.headerRules,
+        });
+        headerSync = await syncHeaderRules();
+      }
+
       await syncContextMenus();
-      return ok(await buildConfigState());
+      return ok({ ...(await buildConfigState()), headerSync });
     }
 
     if (type === MESSAGE_TYPES.SET_AUTO_GROUP_ENABLED) {
@@ -275,7 +381,8 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
     if (type === MESSAGE_TYPES.IMPORT_CONFIG) {
       const summary = await ConfigTransfer.importConfig(payload.content);
-      return ok({ summary, state: await buildConfigState() });
+      const headerSync = await syncHeaderRules();
+      return ok({ summary, state: await buildConfigState(), headerSync });
     }
 
     if (type === MESSAGE_TYPES.EXPORT_CONFIG) {
@@ -295,6 +402,52 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         return ok({ tab: null, rule: null, targetGroupName: "" });
       }
       return ok(await AutoGroupEngine.getCurrentTabMatch(tab));
+    }
+
+    if (type === MESSAGE_TYPES.GET_HEADER_TAB_MATCH) {
+      const tab = payload.tab || (await getActiveTab());
+      if (!tab) {
+        return ok({ matches: [], authorized: true, dynamicRuleCount: 0, enabled: false });
+      }
+      const headerState = await HeaderStore.loadHeaderState();
+      return ok({
+        matches: buildHeaderMatches(tab, headerState),
+        authorized: await isHeaderAuthorized(headerState),
+        dynamicRuleCount: await getHeaderDynamicRuleCount(),
+        enabled: headerState.settings.enabled,
+      });
+    }
+
+    if (type === MESSAGE_TYPES.SET_HEADER_ENABLED) {
+      const current = await HeaderStore.loadHeaderState();
+      const saved = await HeaderStore.saveHeaderOptions({
+        settings: { ...current.settings, enabled: payload.enabled === true },
+        templates: current.templates,
+        rules: current.rules,
+      });
+      const headerSync = await syncHeaderRules();
+      return ok({
+        enabled: saved.settings.enabled,
+        headerSync,
+      });
+    }
+
+    if (type === MESSAGE_TYPES.UPDATE_HEADER_VARIABLES) {
+      await HeaderStore.updateHeaderRuleVariables(payload.updates || []);
+      const headerSync = await syncHeaderRules();
+      const tab = payload.tab || (await getActiveTab());
+      const headerState = await HeaderStore.loadHeaderState();
+      return ok({
+        headerSync,
+        matches: tab ? buildHeaderMatches(tab, headerState) : [],
+        authorized: await isHeaderAuthorized(headerState),
+        dynamicRuleCount: await getHeaderDynamicRuleCount(),
+        enabled: headerState.settings.enabled,
+      });
+    }
+
+    if (type === MESSAGE_TYPES.SYNC_HEADER_RULES) {
+      return ok(await syncHeaderRules());
     }
 
     return fail(tf("未知的消息类型：{type}", { type }));

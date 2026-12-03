@@ -183,6 +183,13 @@ h3 {
   gap: 18px;
 }
 
+.header-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
 .export-row {
   display: flex;
   align-items: center;
@@ -345,7 +352,9 @@ button:disabled {
   text-align: center;
 }
 
-#ruleForm {
+#ruleForm,
+#templateForm,
+#headerRuleForm {
   display: grid;
   gap: 14px;
   margin-top: 14px;
@@ -354,6 +363,20 @@ button:disabled {
 .condition-row {
   display: grid;
   grid-template-columns: 120px 140px 1fr auto;
+  margin-top: 10px;
+}
+
+.header-row {
+  display: grid;
+  grid-template-columns: 200px 1fr auto;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.variable-row {
+  display: grid;
+  grid-template-columns: 180px 1fr auto;
+  gap: 10px;
   margin-top: 10px;
 }
 
@@ -459,7 +482,9 @@ dialog::backdrop {
 @media (max-width: 900px) {
   .layout,
   .settings-grid,
-  .rules-grid {
+  .rules-grid,
+  .header-row,
+  .variable-row {
     grid-template-columns: 1fr;
   }
 }

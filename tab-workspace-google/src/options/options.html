@@ -23,6 +23,7 @@
         <button class="tab active" type="button" role="tab" aria-selected="true" data-panel="general">常规</button>
         <button class="tab" type="button" role="tab" aria-selected="false" data-panel="duplicate">标签去重</button>
         <button class="tab" type="button" role="tab" aria-selected="false" data-panel="rules">分组规则</button>
+        <button class="tab" type="button" role="tab" aria-selected="false" data-panel="header">请求 Header</button>
         <button class="tab" type="button" role="tab" aria-selected="false" data-panel="data">导入导出</button>
       </nav>
 
@@ -37,6 +38,17 @@
             <label class="checkbox-label"><input id="contextMenuEnabled" type="checkbox"><span>启用标签右键菜单</span></label>
           </div>
           <p class="hint">自动功能默认关闭，可在此单独启用。</p>
+        </section>
+
+        <section class="card">
+          <h2>新标签页</h2>
+          <div class="settings-grid">
+            <label class="checkbox-label"><input id="newTabEnabled" type="checkbox"><span>启用新标签页快捷入口</span></label>
+          </div>
+          <p class="hint">开启后，新建标签页会显示常用入口和过去 14 天按分组统计的高频访问页面，方便直接打开历史工作组。默认关闭，可随时在此关闭。</p>
+          <div class="actions">
+            <button id="openNewTabPreview" type="button">预览新标签页</button>
+          </div>
         </section>
 
         <section class="card">
@@ -184,6 +196,88 @@
         </section>
       </section>
 
+      <section id="panel-header" class="panel" role="tabpanel">
+        <section class="card">
+          <div class="section-title">
+            <h2>Header 注入</h2>
+            <div class="header-toolbar">
+              <label class="checkbox-label"><input id="headerEnabled" type="checkbox"><span>启用 Header 注入</span></label>
+              <button id="authorizeHeader" type="button">授权站点访问</button>
+              <span id="headerFeedback" class="save-feedback" aria-live="polite"></span>
+            </div>
+          </div>
+          <p class="hint">
+            按域名或完整 URL 匹配请求并注入自定义请求头，用于访问需要测试 Header 的测试页面。匹配条件支持「域名 / 完整 URL」与「包含 / 前缀 / 后缀 / 完全相等」，多个条件之间为“或”。
+          </p>
+          <p class="hint">
+            模板中的 Header 值支持 {变量名} 占位，由绑定规则提供具体值；同一 URL 命中多条规则时，列表靠前的优先。Header 在请求阶段注入，暂不支持网页标题条件。
+          </p>
+          <p class="hint">
+            保存配置后点击“授权站点访问”（申请全部 http/https 站点权限），授权后才会注入。命中提示基于当前页面 URL；实际注入按每个请求自身的 URL 匹配。
+          </p>
+        </section>
+
+        <section class="layout">
+          <div class="card">
+            <div class="section-title">
+              <h2>模板列表</h2>
+              <button id="newTemplate" type="button">新增模板</button>
+            </div>
+            <div id="templateList" class="rules-list"></div>
+          </div>
+
+          <div class="card">
+            <h2>模板编辑</h2>
+            <form id="templateForm">
+              <input id="templateId" type="hidden">
+              <label>模板名称 <input id="templateName" required></label>
+              <div class="condition-header">
+                <h3>Header 列表</h3>
+                <button id="addTemplateHeader" type="button">增加 Header</button>
+              </div>
+              <div id="templateHeaders"></div>
+              <div class="actions form-actions">
+                <button class="primary" type="submit">应用到列表</button>
+                <button id="deleteTemplate" class="danger" type="button">删除模板</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <section class="layout">
+          <div class="card">
+            <div class="section-title">
+              <h2>绑定规则</h2>
+              <button id="newHeaderRule" type="button">新增规则</button>
+            </div>
+            <div id="headerRuleList" class="rules-list"></div>
+          </div>
+
+          <div class="card">
+            <h2>规则编辑</h2>
+            <form id="headerRuleForm">
+              <input id="headerRuleId" type="hidden">
+              <label>使用模板 <select id="headerRuleTemplate"></select></label>
+              <label class="checkbox-label"><input id="headerRuleEnabled" type="checkbox"><span>启用规则</span></label>
+              <div class="condition-header">
+                <h3>匹配条件</h3>
+                <button id="addHeaderCondition" type="button">增加条件</button>
+              </div>
+              <div id="headerConditions"></div>
+              <div class="condition-header">
+                <h3>变量值</h3>
+                <button id="addHeaderVariable" type="button">增加变量</button>
+              </div>
+              <div id="headerVariables"></div>
+              <div class="actions form-actions">
+                <button class="primary" type="submit">应用到列表</button>
+                <button id="deleteHeaderRule" class="danger" type="button">删除规则</button>
+              </div>
+            </form>
+          </div>
+        </section>
+      </section>
+
       <section id="panel-data" class="panel" role="tabpanel">
         <section class="card">
           <h2>文件导入导出</h2>
@@ -194,6 +288,7 @@
                 <option value="all">全部功能</option>
                 <option value="duplicate">仅标签去重</option>
                 <option value="group">仅自动分组</option>
+                <option value="header">仅请求 Header</option>
               </select>
             </label>
             <input id="importFile" type="file" accept="application/json,.json">

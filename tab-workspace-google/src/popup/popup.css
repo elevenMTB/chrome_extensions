@@ -43,8 +43,86 @@ h1 {
   font-size: 12px;
 }
 
+.header-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.header-switch {
+  color: #3b4761;
+  font-size: 12px;
+}
+
 .value {
   margin-top: 4px;
+}
+
+.header-match-note {
+  margin-top: 4px;
+  color: #677089;
+  font-size: 12px;
+}
+
+.header-matches {
+  display: grid;
+  gap: 10px;
+  max-height: 220px;
+  overflow-y: auto;
+  margin-top: 8px;
+}
+
+.header-match-item {
+  display: grid;
+  gap: 5px;
+  padding-top: 8px;
+  border-top: 1px solid #e5e9f2;
+}
+
+.header-match-title {
+  font-weight: 600;
+}
+
+.header-match-meta {
+  color: #677089;
+  font-size: 12px;
+  word-break: break-all;
+}
+
+.header-match-headers {
+  color: #3b4761;
+  font-size: 12px;
+  white-space: pre-line;
+  word-break: break-all;
+}
+
+.variable-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.variable-row label {
+  flex: 0 0 72px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #677089;
+  font-size: 12px;
+}
+
+.variable-row input {
+  flex: 1;
+  min-height: 28px;
+  padding: 3px 6px;
+  font-size: 12px;
+}
+
+#saveHeaderVariables {
+  margin-top: 8px;
+  border-color: #2f6fed;
+  color: #2f6fed;
 }
 
 .actions {
@@ -73,4 +151,8 @@ button {
   margin: 0;
   color: #677089;
   font-size: 12px;
+}
+
+.hidden {
+  display: none;
 }

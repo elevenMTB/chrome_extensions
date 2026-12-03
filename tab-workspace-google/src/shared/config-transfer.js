@@ -10,8 +10,19 @@ import {
   loadDuplicateSettings,
   saveDuplicateSettings,
 } from "./duplicate-settings.js";
+import {
+  loadHeaderState,
+  normalizeHeaderRules,
+  normalizeHeaderTemplates,
+  saveHeaderOptions,
+} from "./header-store.js";
+import {
+  loadQuickLinks,
+  normalizeQuickLinks,
+  saveQuickLinks,
+} from "./quick-links.js";
 
-const EXPORT_SCOPES = new Set(["all", "duplicate", "group"]);
+const EXPORT_SCOPES = new Set(["all", "duplicate", "group", "header"]);
 
 function isPlainObject(value) {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -33,6 +44,10 @@ export function parseConfigPayload(payload) {
     rules: null,
     groupSettings: null,
     duplicateSettings: null,
+    headerSettings: null,
+    headerTemplates: null,
+    headerRules: null,
+    quickLinks: null,
   };
 
   if (Array.isArray(source.rules)) {
@@ -51,8 +66,28 @@ export function parseConfigPayload(payload) {
     parsed.duplicateSettings = source.duplicate.settings;
   }
 
+  if (isPlainObject(source.header)) {
+    if (isPlainObject(source.header.settings)) {
+      parsed.headerSettings = source.header.settings;
+    }
+    if (Array.isArray(source.header.templates)) {
+      parsed.headerTemplates = normalizeHeaderTemplates(source.header.templates);
+    }
+    if (Array.isArray(source.header.rules)) {
+      parsed.headerRules = normalizeHeaderRules(source.header.rules);
+    }
+  }
+
+  if (Array.isArray(source.quickLinks)) {
+    parsed.quickLinks = normalizeQuickLinks(source.quickLinks);
+  }
+
   const looksLikeLegacyRuleMap =
-    !source.group && !source.duplicate && !Array.isArray(source.rules);
+    !source.group &&
+    !source.duplicate &&
+    !source.header &&
+    !Array.isArray(source.rules) &&
+    !Array.isArray(source.quickLinks);
   if (!parsed.rules && looksLikeLegacyRuleMap) {
     const legacyRules = normalizeRules(source);
     if (legacyRules.length) {
@@ -64,7 +99,15 @@ export function parseConfigPayload(payload) {
     parsed.rules = null;
   }
 
-  if (!parsed.rules && !parsed.groupSettings && !parsed.duplicateSettings) {
+  if (
+    !parsed.rules &&
+    !parsed.groupSettings &&
+    !parsed.duplicateSettings &&
+    !parsed.headerSettings &&
+    !parsed.headerTemplates &&
+    !parsed.headerRules &&
+    !parsed.quickLinks
+  ) {
     throw new Error("导入内容中没有可识别的配置。");
   }
 
@@ -78,6 +121,11 @@ export async function importConfig(payload) {
     ruleCount: 0,
     groupSettingsImported: false,
     duplicateImported: false,
+    headerImported: false,
+    headerTemplateCount: 0,
+    headerRuleCount: 0,
+    quickLinksImported: false,
+    quickLinkCount: 0,
   };
 
   const groupState = await loadGroupState();
@@ -103,14 +151,37 @@ export async function importConfig(payload) {
     summary.duplicateImported = true;
   }
 
+  if (parsed.headerSettings || parsed.headerTemplates || parsed.headerRules) {
+    const current = await loadHeaderState();
+    const saved = await saveHeaderOptions({
+      settings: parsed.headerSettings
+        ? { ...current.settings, ...parsed.headerSettings }
+        : current.settings,
+      templates:
+        parsed.headerTemplates === null ? current.templates : parsed.headerTemplates,
+      rules: parsed.headerRules === null ? current.rules : parsed.headerRules,
+    });
+    summary.headerImported = true;
+    summary.headerTemplateCount = saved.templates.length;
+    summary.headerRuleCount = saved.rules.length;
+  }
+
+  if (parsed.quickLinks) {
+    const saved = await saveQuickLinks(parsed.quickLinks);
+    summary.quickLinksImported = true;
+    summary.quickLinkCount = saved.length;
+  }
+
   return summary;
 }
 
 export async function exportConfig(scope = "all") {
   const normalizedScope = EXPORT_SCOPES.has(scope) ? scope : "all";
-  const [groupState, duplicateSettings] = await Promise.all([
+  const [groupState, duplicateSettings, headerState, quickLinks] = await Promise.all([
     loadGroupState(),
     loadDuplicateSettings(),
+    loadHeaderState(),
+    loadQuickLinks(),
   ]);
 
   const payload = {
@@ -130,6 +201,16 @@ export async function exportConfig(scope = "all") {
       rules: groupState.rules,
       settings: groupState.settings,
     };
+  }
+  if (normalizedScope === "all" || normalizedScope === "header") {
+    payload.header = {
+      settings: headerState.settings,
+      templates: headerState.templates,
+      rules: headerState.rules,
+    };
+  }
+  if (normalizedScope === "all") {
+    payload.quickLinks = quickLinks;
   }
 
   return payload;

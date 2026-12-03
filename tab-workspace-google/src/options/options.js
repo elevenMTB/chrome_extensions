@@ -4,6 +4,8 @@ import {
   MESSAGE_TYPES,
 } from "../shared/constants.js";
 import { normalizeRuleList } from "../shared/duplicate-url-rules.js";
+import { collectHeaderOrigins } from "../shared/header-origins.js";
+import { isValidHeaderName } from "../shared/header-store.js";
 import {
   applyI18n,
   getLanguage,
@@ -26,6 +28,7 @@ const EXPORT_SCOPE_LABELS = {
   all: "全部功能",
   duplicate: "仅标签去重",
   group: "仅自动分组",
+  header: "仅请求 Header",
 };
 
 const COLOR_LABELS = {
@@ -50,6 +53,8 @@ const OPERATOR_LABELS = {
 
 let configState = null;
 let selectedRuleId = null;
+let selectedTemplateId = null;
+let selectedHeaderRuleId = null;
 let saveResetTimer = null;
 
 const SAVE_BUTTON_TEXT = "保存配置";
@@ -147,11 +152,28 @@ function applyConfigState(state) {
   if (!selectedRuleId || !state.group.rules.some((rule) => rule.id === selectedRuleId)) {
     selectedRuleId = state.group.rules.length ? state.group.rules[0].id : null;
   }
+  if (
+    !selectedTemplateId ||
+    !state.header.templates.some((template) => template.id === selectedTemplateId)
+  ) {
+    selectedTemplateId = state.header.templates.length ? state.header.templates[0].id : null;
+  }
+  if (
+    !selectedHeaderRuleId ||
+    !state.header.rules.some((rule) => rule.id === selectedHeaderRuleId)
+  ) {
+    selectedHeaderRuleId = state.header.rules.length ? state.header.rules[0].id : null;
+  }
   renderGeneral();
   renderDuplicateSettings();
   renderRules();
   renderEditor();
   renderHistory();
+  renderHeaderSettings();
+  renderTemplates();
+  renderTemplateEditor();
+  renderHeaderRules();
+  renderHeaderRuleEditor();
 }
 
 function renderGeneral() {
@@ -160,6 +182,7 @@ function renderGeneral() {
   $("runOnStartup").checked = settings.runOnStartup;
   $("includePinnedTabs").checked = settings.includePinnedTabs;
   $("contextMenuEnabled").checked = settings.contextMenuEnabled;
+  $("newTabEnabled").checked = settings.newTabEnabled === true;
   $("sameNameGroupPolicy").value = settings.sameNameGroupPolicy;
   $("historyTabPolicy").value = settings.historyTabPolicy;
   $("manualOrganizeDefaultScope").value = settings.manualOrganizeDefaultScope;
@@ -319,6 +342,7 @@ function readGroupSettings() {
     runOnStartup: $("runOnStartup").checked,
     includePinnedTabs: $("includePinnedTabs").checked,
     contextMenuEnabled: $("contextMenuEnabled").checked,
+    newTabEnabled: $("newTabEnabled").checked,
     sameNameGroupPolicy: $("sameNameGroupPolicy").value,
     historyTabPolicy: $("historyTabPolicy").value,
     manualOrganizeDefaultScope: $("manualOrganizeDefaultScope").value,
@@ -488,6 +512,528 @@ function deleteRule() {
   setStatus("已从列表删除，点击“保存配置”后生效。");
 }
 
+function selectedTemplate() {
+  return (
+    configState.header.templates.find((template) => template.id === selectedTemplateId) ||
+    configState.header.templates[0] ||
+    null
+  );
+}
+
+function selectedHeaderRule() {
+  return (
+    configState.header.rules.find((rule) => rule.id === selectedHeaderRuleId) ||
+    configState.header.rules[0] ||
+    null
+  );
+}
+
+function renderHeaderSettings() {
+  $("headerEnabled").checked = configState.header.settings.enabled;
+}
+
+function createHeaderRow(header) {
+  const row = document.createElement("div");
+  row.className = "header-row";
+  row.innerHTML = `
+    <input data-field="name" placeholder="${t("Header 名称，如 Authorization")}">
+    <input data-field="value" placeholder="${t("值，支持 {变量名}")}">
+    <button type="button" data-action="remove">${t("删除")}</button>
+  `;
+  row.querySelector('[data-field="name"]').value = header.name || "";
+  row.querySelector('[data-field="value"]').value = header.value || "";
+  row.querySelector('[data-action="remove"]').addEventListener("click", () => row.remove());
+  return row;
+}
+
+function renderTemplates() {
+  const list = $("templateList");
+  list.innerHTML = "";
+  const templates = configState.header.templates;
+
+  if (!templates.length) {
+    const empty = document.createElement("p");
+    empty.className = "empty-state";
+    empty.textContent = t("暂无模板，点击“新增模板”开始配置。");
+    list.appendChild(empty);
+    return;
+  }
+
+  for (const template of templates) {
+    const summary =
+      template.headers.map((header) => `${header.name}: ${header.value}`).join(t("；")) ||
+      t("暂无 Header");
+    const item = document.createElement("div");
+    item.className = `rule-item${template.id === selectedTemplateId ? " active" : ""}`;
+    item.innerHTML = `
+      <strong>${escapeHtml(template.name)}</strong>
+      <span class="rule-meta">${escapeHtml(summary)}</span>
+    `;
+    item.addEventListener("click", () => {
+      selectedTemplateId = template.id;
+      renderTemplates();
+      renderTemplateEditor();
+    });
+    list.appendChild(item);
+  }
+}
+
+function renderTemplateEditor() {
+  const template = selectedTemplate();
+  if (!template) {
+    $("templateForm").reset();
+    $("templateHeaders").innerHTML = "";
+    return;
+  }
+
+  selectedTemplateId = template.id;
+  $("templateId").value = template.id;
+  $("templateName").value = template.name;
+  $("templateHeaders").innerHTML = "";
+  template.headers.forEach((header) => $("templateHeaders").appendChild(createHeaderRow(header)));
+}
+
+function readTemplateHeaders() {
+  return [...$("templateHeaders").querySelectorAll(".header-row")]
+    .map((row) => ({
+      name: row.querySelector('[data-field="name"]').value.trim(),
+      value: row.querySelector('[data-field="value"]').value,
+    }))
+    .filter((header) => header.name);
+}
+
+function readTemplateFromForm() {
+  const headers = readTemplateHeaders();
+  if (!headers.length) {
+    throw new Error(t("至少需要配置一个 Header。"));
+  }
+  const invalidHeader = headers.find((header) => !isValidHeaderName(header.name));
+  if (invalidHeader) {
+    throw new Error(tf("Header 名称不合法：{name}", { name: invalidHeader.name }));
+  }
+
+  return {
+    id: $("templateId").value || generateId("template"),
+    name: $("templateName").value.trim(),
+    headers,
+  };
+}
+
+function applyTemplateToList(event) {
+  event.preventDefault();
+  try {
+    const template = readTemplateFromForm();
+    if (!template.name) {
+      throw new Error(t("模板名称不能为空。"));
+    }
+    const index = configState.header.templates.findIndex((item) => item.id === template.id);
+    if (index >= 0) {
+      configState.header.templates[index] = template;
+    } else {
+      configState.header.templates.push(template);
+    }
+    selectedTemplateId = template.id;
+    renderTemplates();
+    renderTemplateEditor();
+    renderHeaderRules();
+    renderHeaderRuleEditor();
+    setStatus("模板已应用到列表，点击“保存配置”后生效。");
+  } catch (error) {
+    setStatus(error.message, true);
+  }
+}
+
+function newTemplate() {
+  const template = {
+    id: generateId("template"),
+    name: tf("模板 {index}", { index: configState.header.templates.length + 1 }),
+    headers: [{ name: "", value: "" }],
+  };
+  configState.header.templates.push(template);
+  selectedTemplateId = template.id;
+  renderTemplates();
+  renderTemplateEditor();
+  renderHeaderRules();
+  renderHeaderRuleEditor();
+}
+
+function deleteTemplate() {
+  if (!selectedTemplateId) {
+    return;
+  }
+  configState.header.templates = configState.header.templates.filter(
+    (template) => template.id !== selectedTemplateId
+  );
+  configState.header.rules = configState.header.rules.filter(
+    (rule) => rule.templateId !== selectedTemplateId
+  );
+  selectedTemplateId = configState.header.templates.length
+    ? configState.header.templates[0].id
+    : null;
+  if (!configState.header.rules.some((rule) => rule.id === selectedHeaderRuleId)) {
+    selectedHeaderRuleId = configState.header.rules.length
+      ? configState.header.rules[0].id
+      : null;
+  }
+  renderTemplates();
+  renderTemplateEditor();
+  renderHeaderRules();
+  renderHeaderRuleEditor();
+  setStatus("模板及其关联规则已删除，点击“保存配置”后生效。");
+}
+
+function createVariableRow(variable) {
+  const row = document.createElement("div");
+  row.className = "variable-row";
+  row.innerHTML = `
+    <input data-field="name" placeholder="${t("变量名，如 token")}">
+    <input data-field="value" placeholder="${t("变量值")}">
+    <button type="button" data-action="remove">${t("删除")}</button>
+  `;
+  row.querySelector('[data-field="name"]').value = variable.name || "";
+  row.querySelector('[data-field="value"]').value = variable.value || "";
+  row.querySelector('[data-action="remove"]').addEventListener("click", () => row.remove());
+  return row;
+}
+
+function extractTemplateVariableKeys(template) {
+  if (!template) {
+    return [];
+  }
+
+  const keys = [];
+  const seen = new Set();
+
+  for (const header of template.headers) {
+    for (const match of String(header.value || "").matchAll(/\{([^{}]+)\}/g)) {
+      const key = match[1].trim();
+      if (!key || seen.has(key)) {
+        continue;
+      }
+      seen.add(key);
+      keys.push(key);
+    }
+  }
+
+  return keys;
+}
+
+function syncTemplateVariableRows() {
+  const templateId = $("headerRuleTemplate").value;
+  const template = configState.header.templates.find((item) => item.id === templateId);
+  if (!template) {
+    return;
+  }
+
+  const existingNames = new Set(
+    [...$("headerVariables").querySelectorAll(".variable-row")]
+      .map((row) => row.querySelector('[data-field="name"]').value.trim())
+      .filter(Boolean)
+  );
+
+  for (const key of extractTemplateVariableKeys(template)) {
+    if (existingNames.has(key)) {
+      continue;
+    }
+    existingNames.add(key);
+    $("headerVariables").appendChild(createVariableRow({ name: key, value: "" }));
+  }
+}
+
+function templateNameById(templateId) {
+  const template = configState.header.templates.find((item) => item.id === templateId);
+  return template ? template.name : t("模板不存在");
+}
+
+const HEADER_TARGET_LABELS = { hostname: "域名", url: "完整 URL" };
+
+function headerConditionSummary(rule) {
+  return rule.conditions
+    .map(
+      (condition) =>
+        `${t(HEADER_TARGET_LABELS[condition.target] || condition.target)} ${t(
+          OPERATOR_LABELS[condition.operator] || condition.operator
+        )} ${condition.value}`
+    )
+    .join(` ${t("或")} `);
+}
+
+function createHeaderConditionRow(condition) {
+  const row = document.createElement("div");
+  row.className = "condition-row";
+  row.innerHTML = `
+    <select data-field="target">
+      <option value="hostname">${t("域名")}</option>
+      <option value="url">${t("完整 URL")}</option>
+    </select>
+    <select data-field="operator">
+      <option value="contains">${t("包含")}</option>
+      <option value="startsWith">${t("前缀")}</option>
+      <option value="endsWith">${t("后缀")}</option>
+      <option value="equals">${t("完全相等")}</option>
+    </select>
+    <input data-field="value" placeholder="${t("关键字")}">
+    <button type="button" data-action="remove">${t("删除")}</button>
+  `;
+  row.querySelector('[data-field="target"]').value = condition.target || "hostname";
+  row.querySelector('[data-field="operator"]').value = condition.operator || "contains";
+  row.querySelector('[data-field="value"]').value = condition.value || "";
+  row.querySelector('[data-action="remove"]').addEventListener("click", () => row.remove());
+  return row;
+}
+
+function renderHeaderRules() {
+  const list = $("headerRuleList");
+  list.innerHTML = "";
+  const rules = configState.header.rules;
+
+  if (!rules.length) {
+    const empty = document.createElement("p");
+    empty.className = "empty-state";
+    empty.textContent = t("暂无绑定规则，点击“新增规则”开始配置。");
+    list.appendChild(empty);
+    return;
+  }
+
+  for (const rule of rules) {
+    const variables =
+      rule.variables.map((variable) => `${variable.name}=${variable.value}`).join(t("，")) ||
+      t("未配置变量");
+    const item = document.createElement("div");
+    item.className = `rule-item${rule.id === selectedHeaderRuleId ? " active" : ""}`;
+    item.innerHTML = `
+      <strong>${escapeHtml(templateNameById(rule.templateId))}</strong>
+      <span class="rule-meta">${rule.enabled ? t("启用") : t("禁用")} · ${escapeHtml(
+        headerConditionSummary(rule)
+      )}</span>
+      <span class="rule-meta">${escapeHtml(variables)}</span>
+    `;
+    item.addEventListener("click", () => {
+      selectedHeaderRuleId = rule.id;
+      renderHeaderRules();
+      renderHeaderRuleEditor();
+    });
+    list.appendChild(item);
+  }
+}
+
+function renderHeaderRuleEditor() {
+  const select = $("headerRuleTemplate");
+  select.innerHTML = "";
+
+  if (!configState.header.templates.length) {
+    const option = document.createElement("option");
+    option.value = "";
+    option.textContent = t("暂无模板");
+    select.appendChild(option);
+  } else {
+    for (const template of configState.header.templates) {
+      const option = document.createElement("option");
+      option.value = template.id;
+      option.textContent = template.name;
+      select.appendChild(option);
+    }
+  }
+
+  const rule = selectedHeaderRule();
+  if (!rule) {
+    $("headerRuleForm").reset();
+    $("headerConditions").innerHTML = "";
+    $("headerVariables").innerHTML = "";
+    select.value = "";
+    return;
+  }
+
+  selectedHeaderRuleId = rule.id;
+  $("headerRuleId").value = rule.id;
+  select.value = rule.templateId;
+  if (select.value !== rule.templateId) {
+    select.value = configState.header.templates.length
+      ? configState.header.templates[0].id
+      : "";
+  }
+  $("headerRuleEnabled").checked = rule.enabled;
+  $("headerConditions").innerHTML = "";
+  rule.conditions.forEach((condition) =>
+    $("headerConditions").appendChild(createHeaderConditionRow(condition))
+  );
+  $("headerVariables").innerHTML = "";
+  rule.variables.forEach((variable) =>
+    $("headerVariables").appendChild(createVariableRow(variable))
+  );
+}
+
+function readHeaderVariables() {
+  return [...$("headerVariables").querySelectorAll(".variable-row")]
+    .map((row) => ({
+      name: row.querySelector('[data-field="name"]').value.trim(),
+      value: row.querySelector('[data-field="value"]').value,
+    }))
+    .filter((variable) => variable.name);
+}
+
+function readHeaderConditions() {
+  return [...$("headerConditions").querySelectorAll(".condition-row")]
+    .map((row, index) => ({
+      id: `header-condition-${index + 1}`,
+      target: row.querySelector('[data-field="target"]').value,
+      operator: row.querySelector('[data-field="operator"]').value,
+      value: row.querySelector('[data-field="value"]').value.trim(),
+    }))
+    .filter((condition) => condition.value);
+}
+
+function readHeaderRuleFromForm() {
+  const conditions = readHeaderConditions();
+  if (!conditions.length) {
+    throw new Error(t("至少需要一条匹配条件。"));
+  }
+
+  const templateId = $("headerRuleTemplate").value;
+  if (!templateId) {
+    throw new Error(t("请先创建并选择模板。"));
+  }
+
+  const existing = selectedHeaderRule() || {};
+  return {
+    id: $("headerRuleId").value || generateId("header-rule"),
+    enabled: $("headerRuleEnabled").checked,
+    priority: existing.priority || (configState.header.rules.length + 1) * 10,
+    conditions,
+    templateId,
+    variables: readHeaderVariables(),
+  };
+}
+
+function applyHeaderRuleToList(event) {
+  event.preventDefault();
+  try {
+    const rule = readHeaderRuleFromForm();
+    const index = configState.header.rules.findIndex((item) => item.id === rule.id);
+    if (index >= 0) {
+      configState.header.rules[index] = rule;
+    } else {
+      configState.header.rules.push(rule);
+    }
+    selectedHeaderRuleId = rule.id;
+    renderHeaderRules();
+    renderHeaderRuleEditor();
+    setStatus("Header 规则已应用到列表，点击“保存配置”后生效。");
+  } catch (error) {
+    setStatus(error.message, true);
+  }
+}
+
+function newHeaderRule() {
+  const rule = {
+    id: generateId("header-rule"),
+    enabled: true,
+    priority: (configState.header.rules.length + 1) * 10,
+    conditions: [
+      { id: "header-condition-1", target: "hostname", operator: "contains", value: "" },
+    ],
+    templateId: configState.header.templates.length ? configState.header.templates[0].id : "",
+    variables: [],
+  };
+  configState.header.rules.push(rule);
+  selectedHeaderRuleId = rule.id;
+  renderHeaderRules();
+  renderHeaderRuleEditor();
+  syncTemplateVariableRows();
+}
+
+function deleteHeaderRule() {
+  if (!selectedHeaderRuleId) {
+    return;
+  }
+  configState.header.rules = configState.header.rules.filter(
+    (rule) => rule.id !== selectedHeaderRuleId
+  );
+  selectedHeaderRuleId = configState.header.rules.length
+    ? configState.header.rules[0].id
+    : null;
+  renderHeaderRules();
+  renderHeaderRuleEditor();
+  setStatus("Header 规则已删除，点击“保存配置”后生效。");
+}
+
+function readHeaderSettings() {
+  return { enabled: $("headerEnabled").checked };
+}
+
+function setHeaderFeedback(message, isError) {
+  const feedback = $("headerFeedback");
+  feedback.textContent = message || "";
+  feedback.classList.remove("success", "error");
+  if (message) {
+    feedback.classList.add(isError ? "error" : "success");
+  }
+}
+
+async function authorizeHeaderPermissions() {
+  const headerState = {
+    settings: readHeaderSettings(),
+    templates: configState.header.templates,
+    rules: configState.header.rules,
+  };
+  const origins = collectHeaderOrigins(headerState);
+  if (!origins.length) {
+    setHeaderFeedback(t("当前没有需要授权的规则，请先配置启用中的 Header 规则。"), true);
+    return;
+  }
+
+  try {
+    const granted = await chrome.permissions.request({ origins });
+    if (!granted) {
+      setHeaderFeedback(t("未授予域名访问权限，Header 不会注入。"), true);
+      return;
+    }
+
+    const sync = await sendMessage(MESSAGE_TYPES.SYNC_HEADER_RULES);
+    if (sync.ok) {
+      setHeaderFeedback(t("已授权站点访问权限，Header 规则已生效。"));
+    } else {
+      setHeaderFeedback(
+        tf("已授权，但 Header 规则同步失败：{error}", { error: sync.error }),
+        true
+      );
+    }
+  } catch (error) {
+    setHeaderFeedback(tf("授权失败：{error}", { error: error.message }), true);
+  }
+}
+
+async function openNewTabPreview() {
+  await chrome.tabs.create({ url: chrome.runtime.getURL("src/newtab/newtab.html") });
+}
+
+function flushTemplateEditor() {
+  const templateId = $("templateId").value;
+  if (!templateId) {
+    return;
+  }
+
+  const index = configState.header.templates.findIndex((item) => item.id === templateId);
+  if (index < 0) {
+    return;
+  }
+
+  const current = configState.header.templates[index];
+  const formName = $("templateName").value.trim();
+  const formHeaders = readTemplateHeaders();
+  const unchanged =
+    formName === current.name &&
+    JSON.stringify(formHeaders) === JSON.stringify(current.headers);
+
+  if (unchanged) {
+    return;
+  }
+
+  configState.header.templates[index] = readTemplateFromForm();
+  renderTemplates();
+  renderHeaderRules();
+}
+
 function formatTimestamp(timestamp) {
   if (typeof timestamp !== "number") {
     return t("时间未知");
@@ -561,6 +1107,20 @@ async function saveAll() {
     return;
   }
 
+  try {
+    flushTemplateEditor();
+  } catch (error) {
+    setStatus(error.message, true);
+    setSaveState("error", "模板未应用到列表");
+    return;
+  }
+
+  const headerState = {
+    settings: readHeaderSettings(),
+    templates: configState.header.templates,
+    rules: configState.header.rules,
+  };
+
   const rules = configState.group.rules.map((rule, index) => ({
     ...rule,
     priority: (index + 1) * 10,
@@ -573,8 +1133,30 @@ async function saveAll() {
       rules,
       settings: readGroupSettings(),
       duplicateSettings: readDuplicateSettings(),
+      headerSettings: headerState.settings,
+      headerTemplates: headerState.templates,
+      headerRules: headerState.rules,
     });
     applyConfigState(state);
+
+    const headerSync = state.headerSync;
+    if (headerSync && headerSync.missingOrigins && headerSync.missingOrigins.length) {
+      setStatus(
+        "配置已保存，但尚未授权站点访问，Header 不会注入。请点击“请求 Header”页的“授权站点访问”。",
+        true
+      );
+      setSaveState("error", "尚未授权站点访问");
+      return;
+    }
+    if (headerSync && headerSync.ok === false) {
+      setStatus(
+        tf("配置已保存，但 Header 注入规则同步失败：{error}", { error: headerSync.error }),
+        true
+      );
+      setSaveState("error", "Header 规则同步失败");
+      return;
+    }
+
     setStatus("配置已保存。");
     setSaveState("success", "配置已保存");
   } catch (error) {
@@ -623,11 +1205,38 @@ async function importContent(content) {
   if (result.summary.duplicateImported) {
     parts.push(t("去重配置"));
   }
+  if (result.summary.headerImported) {
+    parts.push(
+      tf("Header 模板 {templates} 个、规则 {rules} 条", {
+        templates: result.summary.headerTemplateCount,
+        rules: result.summary.headerRuleCount,
+      })
+    );
+  }
+  if (result.summary.quickLinksImported) {
+    parts.push(tf("{count} 个常用入口", { count: result.summary.quickLinkCount }));
+  }
   setStatus(
     tf("已导入：{parts}。", {
       parts: parts.join(t("、")) || t("配置"),
     })
   );
+
+  if (
+    result.headerSync &&
+    result.headerSync.missingOrigins &&
+    result.headerSync.missingOrigins.length
+  ) {
+    setStatus(
+      "已导入，但尚未授权站点访问，Header 不会注入。请点击“请求 Header”页的“授权站点访问”。",
+      true
+    );
+  } else if (result.headerSync && result.headerSync.ok === false) {
+    setStatus(
+      tf("已导入，但 Header 注入规则同步失败：{error}", { error: result.headerSync.error }),
+      true
+    );
+  }
 }
 
 async function importFile(event) {
@@ -709,6 +1318,33 @@ function bindEvents() {
     $("conditions").appendChild(
       createConditionRow({ target: "url", operator: "contains", value: "" })
     );
+  });
+
+  $("openNewTabPreview").addEventListener("click", () => {
+    openNewTabPreview().catch((error) => setStatus(error.message, true));
+  });
+
+  $("templateForm").addEventListener("submit", applyTemplateToList);
+  $("newTemplate").addEventListener("click", newTemplate);
+  $("deleteTemplate").addEventListener("click", deleteTemplate);
+  $("addTemplateHeader").addEventListener("click", () => {
+    $("templateHeaders").appendChild(createHeaderRow({ name: "", value: "" }));
+  });
+
+  $("headerRuleForm").addEventListener("submit", applyHeaderRuleToList);
+  $("newHeaderRule").addEventListener("click", newHeaderRule);
+  $("deleteHeaderRule").addEventListener("click", deleteHeaderRule);
+  $("headerRuleTemplate").addEventListener("change", syncTemplateVariableRows);
+  $("addHeaderCondition").addEventListener("click", () => {
+    $("headerConditions").appendChild(
+      createHeaderConditionRow({ target: "hostname", operator: "contains", value: "" })
+    );
+  });
+  $("addHeaderVariable").addEventListener("click", () => {
+    $("headerVariables").appendChild(createVariableRow({ name: "", value: "" }));
+  });
+  $("authorizeHeader").addEventListener("click", () => {
+    void authorizeHeaderPermissions();
   });
 
   $("uiLanguage").addEventListener("change", async () => {

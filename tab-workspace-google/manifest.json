@@ -1,15 +1,21 @@
 {
   "manifest_version": 3,
   "name": "Tab Workspace",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "default_locale": "en",
   "description": "__MSG_extDescription__",
-  "minimum_chrome_version": "89",
+  "minimum_chrome_version": "102",
   "permissions": [
     "tabs",
     "tabGroups",
     "contextMenus",
-    "storage"
+    "storage",
+    "declarativeNetRequest",
+    "history",
+    "favicon"
+  ],
+  "optional_host_permissions": [
+    "<all_urls>"
   ],
   "icons": {
     "16": "icons/icon16.png",

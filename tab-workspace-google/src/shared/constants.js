@@ -9,6 +9,11 @@ export const STORAGE_KEYS = Object.freeze({
   DUPLICATE_SETTINGS: "duplicateSettings",
   DUPLICATE_HISTORY: "duplicateActionHistory",
   UI_LANGUAGE: "uiLanguage",
+  HEADER_SETTINGS: "headerSettings",
+  HEADER_TEMPLATES: "headerTemplates",
+  HEADER_RULES: "headerRules",
+  HEADER_DNR_RULE_IDS: "headerDnrRuleIds",
+  QUICK_LINKS: "quickLinks",
 });
 
 export const GROUP_COLORS = Object.freeze([
@@ -31,6 +36,7 @@ export const DEFAULT_GROUP_SETTINGS = Object.freeze({
   includePinnedTabs: false,
   contextMenuEnabled: true,
   manualOrganizeDefaultScope: "current-window",
+  newTabEnabled: false,
 });
 
 export const DUPLICATE_STRATEGIES = Object.freeze({
@@ -63,6 +69,10 @@ export const DEFAULT_DUPLICATE_SETTINGS = Object.freeze({
   maxActionHistory: 10,
 });
 
+export const DEFAULT_HEADER_SETTINGS = Object.freeze({
+  enabled: false,
+});
+
 export const DUPLICATE_ACTION_STATUSES = Object.freeze({
   SUCCESS: "success",
   FAILED: "failed",
@@ -78,6 +88,10 @@ export const MESSAGE_TYPES = Object.freeze({
   EXPORT_CONFIG: "EXPORT_CONFIG",
   ORGANIZE_TABS: "ORGANIZE_TABS",
   GET_CURRENT_TAB_MATCH: "GET_CURRENT_TAB_MATCH",
+  SYNC_HEADER_RULES: "SYNC_HEADER_RULES",
+  GET_HEADER_TAB_MATCH: "GET_HEADER_TAB_MATCH",
+  UPDATE_HEADER_VARIABLES: "UPDATE_HEADER_VARIABLES",
+  SET_HEADER_ENABLED: "SET_HEADER_ENABLED",
 });
 
 export const SPECIAL_URL_PREFIXES = Object.freeze([

@@ -99,6 +99,7 @@ export function normalizeGroupSettings(settings) {
   next.runOnStartup = next.runOnStartup === true;
   next.includePinnedTabs = next.includePinnedTabs === true;
   next.contextMenuEnabled = next.contextMenuEnabled !== false;
+  next.newTabEnabled = next.newTabEnabled === true;
   return next;
 }
 
@@ -115,6 +116,7 @@ export function sanitizeImportedGroupSettings(settings) {
     "includePinnedTabs",
     "contextMenuEnabled",
     "manualOrganizeDefaultScope",
+    "newTabEnabled",
   ];
 
   return allowed.reduce((result, key) => {
