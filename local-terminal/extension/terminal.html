@@ -41,10 +41,13 @@
   <dialog id="sshDialog">
     <form method="dialog">
       <h2>连接开发机</h2>
-      <p class="hint">输入 <code>~/.ssh/config</code> 中的 Host 别名</p>
-      <input id="sshAlias" autocomplete="off" spellcheck="false" placeholder="devbox">
+      <p class="hint">来自 <code>~/.ssh/config</code> 的 Host</p>
+      <div id="sshHosts" class="host-list">
+        <p class="host-empty">正在读取…</p>
+      </div>
+      <input id="sshAlias" autocomplete="off" spellcheck="false" placeholder="或手动输入 Host 别名">
       <div class="dialog-actions">
-        <button value="cancel" class="btn">取消</button>
+        <button type="button" id="sshCancel" class="btn">取消</button>
         <button id="sshConfirm" value="ok" class="btn primary">连接</button>
       </div>
     </form>

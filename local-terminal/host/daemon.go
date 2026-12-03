@@ -102,6 +102,9 @@ func (d *Daemon) handle(c *Client, m Message) {
 		}
 		c.send(Message{Type: "sessions", Sessions: infos})
 
+	case "hosts":
+		c.send(Message{Type: "hosts", Hosts: sshHostList(loadConfig().SSHHosts)})
+
 	case "create":
 		s, err := d.create(m)
 		if err != nil {

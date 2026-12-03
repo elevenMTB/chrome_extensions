@@ -16,6 +16,7 @@ type Message struct {
 	Error    string        `json:"error,omitempty"`
 	Replay   bool          `json:"replay,omitempty"`
 	Sessions []SessionInfo `json:"sessions,omitempty"`
+	Hosts    []HostInfo    `json:"hosts,omitempty"`
 }
 
 type SessionInfo struct {

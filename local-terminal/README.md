@@ -45,10 +45,12 @@ cd local-terminal
 ## 使用
 
 - **+ 本地终端**：启动 `$SHELL -l`
-- **+ SSH**：输入 `~/.ssh/config` 里的 Host 别名，例如 `devbox`
+- **+ SSH**：从 `~/.ssh/config` 的 Host 列表里选择；列表为空或需要临时目标时，也可以在输入框手动填别名
 - **切换会话**：点击左侧列表；首次切换会回放最近 256KB 输出
 - **关闭会话**：悬停会话项，点右侧 `×`
 - 进程退出后会话项保留为 `exit` 状态，再点 `×` 移除
+
+Host 列表由 daemon 解析 `~/.ssh/config` 得到，支持 `Include`；`Host *`、通配符和否定模式会被跳过，因为它们不是可选目标。
 
 ### SSH 白名单
 
@@ -82,6 +84,7 @@ Native Messaging 帧：4 字节小端长度 + UTF-8 JSON。host → 浏览器单
 | type | 字段 | 说明 |
 | --- | --- | --- |
 | `list` | | 列出会话 |
+| `hosts` | | 列出 `~/.ssh/config` 中可选的 Host |
 | `create` | `kind`, `alias`, `cols`, `rows` | 新建 local / ssh 会话 |
 | `attach` | `sid`, `replay` | 订阅输出，`replay` 回放环形缓冲 |
 | `detach` | `sid` | 取消订阅 |
@@ -90,7 +93,7 @@ Native Messaging 帧：4 字节小端长度 + UTF-8 JSON。host → 浏览器单
 | `ack` | `sid`, `bytes` | 流控确认 |
 | `close` | `sid` | 结束进程并删除会话 |
 
-host → 扩展：`sessions`、`created`、`data`（`b64`）、`exit`、`error`。
+host → 扩展：`sessions`、`hosts`、`created`、`data`（`b64`）、`exit`、`error`。
 
 流控：daemon 跟踪每个会话的未确认字节数，超过 1MB 暂停读取 PTY；扩展在 xterm 解析完成后每 64KB 回一次 `ack`。
 

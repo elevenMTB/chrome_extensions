@@ -12,6 +12,8 @@ const els = {
   emptyNew: document.getElementById("emptyNew"),
   sshDialog: document.getElementById("sshDialog"),
   sshAlias: document.getElementById("sshAlias"),
+  sshHosts: document.getElementById("sshHosts"),
+  sshCancel: document.getElementById("sshCancel"),
   toast: document.getElementById("toast"),
 };
 
@@ -102,6 +104,9 @@ function onMessage(message) {
       break;
     case "created":
       onCreated(message);
+      break;
+    case "hosts":
+      renderHosts(message.hosts || []);
       break;
     case "data":
       onData(message);
@@ -449,6 +454,40 @@ function showToast(message) {
   }, 4000);
 }
 
+function renderHosts(hosts) {
+  els.sshHosts.replaceChildren();
+
+  if (hosts.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "host-empty";
+    empty.textContent = "没有找到 Host 条目，可在下方手动输入";
+    els.sshHosts.appendChild(empty);
+    return;
+  }
+
+  for (const host of hosts) {
+    const item = document.createElement("button");
+    item.type = "button";
+    item.className = "host-item";
+    item.title = host.target ? host.alias + " → " + host.target : host.alias;
+
+    const alias = document.createElement("span");
+    alias.className = "host-alias";
+    alias.textContent = host.alias;
+
+    const target = document.createElement("span");
+    target.className = "host-target";
+    target.textContent = host.target || "";
+
+    item.append(alias, target);
+    item.addEventListener("click", () => {
+      els.sshDialog.close("picked");
+      createSession({ kind: "ssh", alias: host.alias });
+    });
+    els.sshHosts.appendChild(item);
+  }
+}
+
 function b64ToBytes(b64) {
   const bin = atob(b64);
   const bytes = new Uint8Array(bin.length);
@@ -480,8 +519,18 @@ els.newLocal.addEventListener("click", () => createSession({ kind: "local" }));
 els.emptyNew.addEventListener("click", () => createSession({ kind: "local" }));
 els.newSsh.addEventListener("click", () => {
   els.sshAlias.value = "";
+  els.sshHosts.replaceChildren();
+  const loading = document.createElement("p");
+  loading.className = "host-empty";
+  loading.textContent = port ? "正在读取 ~/.ssh/config…" : "本地服务未连接";
+  els.sshHosts.appendChild(loading);
   els.sshDialog.showModal();
   els.sshAlias.focus();
+  if (port) post({ type: "hosts" });
+});
+
+els.sshCancel.addEventListener("click", () => {
+  els.sshDialog.close("cancel");
 });
 
 els.sshDialog.addEventListener("close", () => {
