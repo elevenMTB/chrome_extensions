@@ -1,6 +1,6 @@
 {
   "extDescription": {
-    "message": "Turn tabs into workspaces with your own rules: auto-group, handle duplicate tabs, batch-close group tabs, inject test request headers, and reopen past workspaces from the new tab page. All data stays local.",
+    "message": "Organize tabs into workspaces, inject test request headers, and reopen past workgroups from the new tab page. Data stays local.",
     "description": "Extension description shown in Chrome."
   }
 }
