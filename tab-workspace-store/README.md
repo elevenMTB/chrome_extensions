@@ -3,7 +3,7 @@
 本目录只放商店后台填写和审核需要的文件，**不进入扩展 ZIP**。
 扩展包目录是同级目录 `../tab-workspace-google/`，只包含 `manifest.json`、`_locales/`、`icons/`、`src/`。
 
-当前已上架 Chrome Web Store，线上版本为 `1.0.1`：<https://chromewebstore.google.com/detail/tab-workspace/oeofnngchcicnpghhocnlllldbnknoik>。本次准备提交 `1.1.0`，新增请求 Header 注入与新标签页快捷入口（默认关闭）。
+当前已上架 Chrome Web Store，线上版本为 `1.1.0`（2026-12 通过审核）：<https://chromewebstore.google.com/detail/tab-workspace/oeofnngchcicnpghhocnlllldbnknoik>。`1.1.0` 新增请求 Header 注入与新标签页快捷入口（默认关闭）。
 
 ## 文件用途
 
